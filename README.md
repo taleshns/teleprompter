@@ -1,4 +1,4 @@
-# VeloPrompter — Teleprompter PWA para Tablet
+# TalesPrompter — Teleprompter PWA para Tablet
 
 Aplicativo web instalável (PWA) de teleprompter inspirado no **Teleprompter - VILO**, otimizado para tablets Android e iPadOS. Funciona offline após a primeira abertura e não exige nenhuma instalação complexa ou build.
 
