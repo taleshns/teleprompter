@@ -1,5 +1,5 @@
 /* ==========================================================================
-   VeloPrompter — Motor Completo do Teleprompter PWA para Tablet
+   Tales Prompter — Motor Completo do Teleprompter PWA para Tablet
    ========================================================================== */
 (() => {
   'use strict';
@@ -34,7 +34,7 @@
   const DEFAULT_SCRIPTS = [
     {
       id: 'welcome-script',
-      title: 'Bem-vindo ao VeloPrompter',
+      title: 'Bem-vindo ao Tales Prompter',
       folder: 'YouTube',
       updatedAt: Date.now(),
       content: `Olá! Este é o seu novo estúdio de teleprompter feito sob medida para tablet.
@@ -99,6 +99,7 @@ Gostou dessas dicas? Salve este vídeo para consultar na sua próxima gravação
     rafId: null,
     lastFrameTime: 0,
     scrollPos: 0,
+    elapsedSeconds: 0,
     userDraggingScroll: false,
     hudDimTimer: null,
 
@@ -187,8 +188,10 @@ Gostou dessas dicas? Salve este vídeo para consultar na sua próxima gravação
     exitPrompterBtn: $('exitPrompterBtn'),
     modePrompterBtn: $('modePrompterBtn'),
     modeCameraBtn: $('modeCameraBtn'),
+    timerDisplay: $('timerDisplay'),
     recBadge: $('recBadge'),
     recTimer: $('recTimer'),
+    elapsedTime: $('elapsedTime'),
     remainingTime: $('remainingTime'),
     quickMirrorHBtn: $('quickMirrorHBtn'),
     quickVoiceBtn: $('quickVoiceBtn'),
@@ -785,7 +788,9 @@ ${cleanCta}`
 
   function resetScrollPosition() {
     state.scrollPos = 0;
+    state.elapsedSeconds = 0;
     dom.prompterViewport.scrollTop = 0;
+    dom.elapsedTime.textContent = '00:00';
     updateProgressAndRemaining();
   }
 
@@ -817,6 +822,9 @@ ${cleanCta}`
 
     // Se controle por voz estiver ativo, só avança enquanto estiver falando
     const canAdvance = !state.userDraggingScroll && (!state.settings.voiceScroll || state.voiceSpeaking);
+
+    state.elapsedSeconds += dt;
+    dom.elapsedTime.textContent = formatTime(state.elapsedSeconds);
 
     if (canAdvance) {
       const vp = dom.prompterViewport;
@@ -1148,7 +1156,7 @@ ${cleanCta}`
 
       dom.recordedPreviewVideo.src = state.recordedBlobUrl;
       const script = getActiveScript();
-      const safeName = (script?.title || 'veloprompter').toLowerCase().replace(/[^a-z0-9]+/gi, '-').slice(0, 32);
+      const safeName = (script?.title || 'tales-prompter').toLowerCase().replace(/[^a-z0-9]+/gi, '-').slice(0, 32);
       dom.downloadRecordingLink.href = state.recordedBlobUrl;
       dom.downloadRecordingLink.download = `${safeName}-${Date.now().toString().slice(-4)}.${ext}`;
       const mb = (blob.size / (1024 * 1024)).toFixed(1);
@@ -1342,7 +1350,7 @@ ${cleanCta}`
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `veloprompter-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `tales-prompter-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('Backup completo salvo (.json)');
@@ -1437,6 +1445,11 @@ ${cleanCta}`
     dom.restartBtn.addEventListener('click', () => {
       resetScrollPosition();
       showToast('Voltou ao início');
+    });
+    dom.timerDisplay.addEventListener('click', () => {
+      state.elapsedSeconds = 0;
+      dom.elapsedTime.textContent = '00:00';
+      showToast('Cronômetro zerado');
     });
     dom.fullscreenBtn.addEventListener('click', toggleFullscreen);
     dom.retryCameraBtn.addEventListener('click', startCamera);
@@ -1762,7 +1775,7 @@ ${cleanCta}`
       const { outcome } = await state.deferredInstallPrompt.userChoice;
       if (outcome === 'accepted') {
         dom.installAppBtn.classList.add('hidden');
-        showToast('VeloPrompter instalado!');
+        showToast('Tales Prompter instalado!');
       }
       state.deferredInstallPrompt = null;
     });

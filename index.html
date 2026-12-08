@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#090a0d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="VeloPrompter" />
+  <meta name="apple-mobile-web-app-title" content="Tales Prompter" />
   <meta name="description" content="Teleprompter profissional para tablet com câmera integrada, modo espelho, controle de voz e biblioteca de roteiros." />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>VeloPrompter — Teleprompter de Estúdio</title>
+  <title>Tales Prompter — Teleprompter de Estúdio</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -26,7 +26,7 @@
         </button>
         <div class="brand-logo">
           <span class="brand-dot"></span>
-          <span>Velo<strong>Prompter</strong></span>
+          <span>Tales <strong>Prompter</strong></span>
         </div>
       </div>
 
@@ -248,13 +248,21 @@
       </div>
 
       <div class="hud-center">
-        <div id="recBadge" class="rec-badge hidden">
-          <span class="rec-dot"></span>
-          <span>REC</span>
-          <span id="recTimer">00:00</span>
-        </div>
-        <div id="remainingBadge" class="remaining-badge" title="Tempo restante estimado">
-          <span id="remainingTime">00:00</span>
+        <div id="timerDisplay" class="timer-display" title="Toque para zerar o cronômetro">
+          <div id="recBadge" class="rec-badge hidden">
+            <span class="rec-dot"></span>
+            <span>REC</span>
+            <span id="recTimer">00:00</span>
+          </div>
+          <div class="timer-block primary">
+            <span class="timer-label">TEMPO</span>
+            <strong id="elapsedTime" class="timer-value">00:00</strong>
+          </div>
+          <div class="timer-divider"></div>
+          <div id="remainingBadge" class="timer-block remaining" title="Tempo restante estimado">
+            <span class="timer-label">FALTAM</span>
+            <strong id="remainingTime" class="timer-value">00:00</strong>
+          </div>
         </div>
       </div>
 
@@ -475,6 +483,7 @@
               <button class="seg-btn active" data-cd="3">3s</button>
               <button class="seg-btn" data-cd="5">5s</button>
               <button class="seg-btn" data-cd="10">10s</button>
+              <button class="seg-btn" data-cd="15">15s</button>
             </div>
           </div>
         </section>
@@ -569,7 +578,7 @@
       </div>
       <div class="modal-footer">
         <button id="discardRecordingBtn" class="btn btn-ghost">Gravar outro take</button>
-        <a id="downloadRecordingLink" class="btn btn-primary" download="veloprompter-video.webm">
+        <a id="downloadRecordingLink" class="btn btn-primary" download="tales-prompter-video.webm">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
           <span>Baixar Vídeo</span>
         </a>
