@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090a0d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VeloPrompter" />
+  <meta name="description" content="Teleprompter profissional para tablet com câmera integrada, modo espelho, controle de voz e biblioteca de roteiros." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>VeloPrompter — Teleprompter de Estúdio</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- =========================================================
+       TELA 1: ESTÚDIO & BIBLIOTECA DE ROTEIROS
+  ========================================================== -->
+  <div id="studioView" class="studio-view">
+    <header class="studio-header">
+      <div class="brand-group">
+        <button id="toggleSidebarBtn" class="icon-btn mobile-only" title="Abrir lista de roteiros" aria-label="Abrir lista de roteiros">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="brand-logo">
+          <span class="brand-dot"></span>
+          <span>Velo<strong>Prompter</strong></span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="installAppBtn" class="btn btn-ghost hidden" title="Instalar como aplicativo no tablet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span>Instalar App</span>
+        </button>
+        <button id="openHelpBtn" class="icon-btn" title="Atalhos e dicas para tablet" aria-label="Ajuda e atalhos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+        <button id="launchPrompterTopBtn" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>Prompter</span>
+        </button>
+        <button id="launchCameraTopBtn" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          <span>Gravar</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="studio-body">
+      <!-- Overlay para fechar sidebar no retrato -->
+      <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+      <!-- SIDEBAR: BIBLIOTECA -->
+      <aside id="scriptSidebar" class="script-sidebar">
+        <div class="sidebar-top">
+          <div class="sidebar-cta-row">
+            <button id="newScriptBtn" class="btn btn-primary btn-full">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Novo Roteiro</span>
+            </button>
+            <button id="openGeneratorBtn" class="btn btn-accent-outline" title="Criar estrutura pronta de roteiro">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+              <span>Modelos</span>
+            </button>
+          </div>
+
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="searchScriptsInput" type="search" placeholder="Buscar roteiros..." autocomplete="off" />
+          </div>
+
+          <div id="folderChips" class="folder-chips" role="tablist" aria-label="Categorias de roteiros">
+            <button class="chip active" data-folder="Todos">Todos</button>
+            <button class="chip" data-folder="YouTube">YouTube</button>
+            <button class="chip" data-folder="Reels / Shorts">Reels / Shorts</button>
+            <button class="chip" data-folder="Aulas">Aulas</button>
+            <button class="chip" data-folder="Apresentações">Apresentações</button>
+          </div>
+        </div>
+
+        <div id="scriptList" class="script-list" role="list">
+          <!-- Renderizado via JS -->
+        </div>
+
+        <div class="sidebar-footer">
+          <button id="importFileBtn" class="btn btn-ghost btn-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Importar .txt/.md</span>
+          </button>
+          <input id="importFileInput" type="file" accept=".txt,.md,.json" class="hidden" />
+          <button id="backupJsonBtn" class="btn btn-ghost btn-sm" title="Exportar backup de todos os roteiros">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Backup</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- ÁREA PRINCIPAL: EDITOR -->
+      <main class="editor-panel">
+        <div class="editor-topbar">
+          <input id="scriptTitleInput" class="title-input" type="text" placeholder="Título do roteiro..." />
+          <div class="editor-meta-actions">
+            <select id="scriptFolderSelect" class="folder-select" aria-label="Pasta do roteiro">
+              <option value="YouTube">YouTube</option>
+              <option value="Reels / Shorts">Reels / Shorts</option>
+              <option value="Aulas">Aulas</option>
+              <option value="Apresentações">Apresentações</option>
+            </select>
+            <button id="duplicateScriptBtn" class="icon-btn" title="Duplicar roteiro" aria-label="Duplicar roteiro">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+            <button id="exportTxtBtn" class="icon-btn" title="Exportar como .txt" aria-label="Exportar como texto">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+            </button>
+            <button id="deleteScriptBtn" class="icon-btn danger" title="Excluir roteiro" aria-label="Excluir roteiro">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="cue-toolbar" aria-label="Marcações rápidas de cena">
+          <span class="cue-toolbar-label">Inserir marcação:</span>
+          <button class="cue-pill" data-cue="[PAUSA]">[PAUSA]</button>
+          <button class="cue-pill" data-cue="[OLHE PARA A LENTE]">[OLHE PARA A LENTE]</button>
+          <button class="cue-pill" data-cue="[SORRIA]">[SORRIA]</button>
+          <button class="cue-pill" data-cue="[ÊNFASE]">[ÊNFASE]</button>
+          <button class="cue-pill" data-cue="[RESPIRA]">[RESPIRA]</button>
+          <span id="saveIndicator" class="save-indicator">Salvo</span>
+        </div>
+
+        <div class="editor-textarea-wrap">
+          <textarea
+            id="scriptContentInput"
+            class="script-textarea"
+            placeholder="Escreva ou cole seu roteiro aqui...&#10;&#10;Dica: use marcações entre colchetes como [PAUSA] ou [SORRIA] para vê-las destacadas em azul durante a leitura no teleprompter."
+            spellcheck="true"
+          ></textarea>
+        </div>
+
+        <footer class="editor-footer">
+          <div class="script-stats">
+            <div class="stat-item">
+              <strong id="statWords">0</strong>
+              <span>palavras</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <strong id="statDuration">00:00</strong>
+              <span>tempo est.</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item hide-xs">
+              <strong id="statChars">0</strong>
+              <span>caracteres</span>
+            </div>
+          </div>
+
+          <div class="editor-launch-btns">
+            <button id="launchPrompterBtn" class="btn btn-secondary btn-lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span>Ler no Prompter</span>
+            </button>
+            <button id="launchCameraBtn" class="btn btn-primary btn-lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+              <span>Gravar com Câmera</span>
+            </button>
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TELA 2: MODO TELEPROMPTER & CÂMERA (TELA CHEIA)
+  ========================================================== -->
+  <div id="prompterView" class="prompter-view hidden" aria-hidden="true">
+    <!-- Barra de progresso superior -->
+    <div class="progress-rail">
+      <div id="prompterProgressBar" class="progress-fill"></div>
+    </div>
+
+    <!-- CAMADA DE CÂMERA AO VIVO (quando em modo Câmera) -->
+    <div id="cameraLayer" class="camera-layer hidden">
+      <video id="cameraVideo" class="camera-video" autoplay muted playsinline></video>
+      <!-- Guias de enquadramento (16:9, 9:16, 1:1) -->
+      <div id="frameGuide" class="frame-guide hidden" data-ratio="free">
+        <div class="frame-guide-box">
+          <span id="frameGuideLabel" class="frame-guide-label">9:16</span>
+        </div>
+      </div>
+      <div id="cameraStatusNotice" class="camera-notice hidden">
+        <p id="cameraNoticeText">Não foi possível acessar a câmera.</p>
+        <button id="retryCameraBtn" class="btn btn-secondary btn-sm">Tentar novamente</button>
+      </div>
+    </div>
+
+    <!-- PALCO DO TELEPROMPTER (tela cheia no modo Prompter, ou caixa flutuante arrastável no modo Câmera) -->
+    <div id="prompterStage" class="prompter-stage">
+      <!-- Barra de arraste (visível apenas no modo Câmera flutuante) -->
+      <div id="floatingHandle" class="floating-handle hidden" title="Arraste para posicionar perto da lente da câmera">
+        <span class="handle-grip"></span>
+        <span class="handle-label">Arraste perto da lente</span>
+        <button id="snapTopBtn" class="mini-pill-btn" title="Alinhar no topo central">Topo</button>
+      </div>
+
+      <!-- Linha guia de leitura (Eye-Line) -->
+      <div id="eyeGuide" class="eye-guide">
+        <div class="eye-marker left"></div>
+        <div class="eye-line"></div>
+        <div class="eye-marker right"></div>
+      </div>
+
+      <!-- Máscara de foco opcional -->
+      <div id="focusMaskTop" class="focus-mask top hidden"></div>
+      <div id="focusMaskBottom" class="focus-mask bottom hidden"></div>
+
+      <!-- Container rolável -->
+      <div id="prompterViewport" class="prompter-viewport">
+        <div id="prompterContent" class="prompter-content">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Alça de redimensionamento (visível no modo Câmera flutuante) -->
+      <div id="floatingResize" class="floating-resize hidden" title="Arraste para redimensionar"></div>
+    </div>
+
+    <!-- CONTAGEM REGRESSIVA GIGANTE -->
+    <div id="countdownOverlay" class="countdown-overlay hidden">
+      <span id="countdownNumber" class="countdown-number">3</span>
+    </div>
+
+    <!-- HUD SUPERIOR -->
+    <header id="prompterTopHud" class="prompter-top-hud">
+      <div class="hud-left">
+        <button id="exitPrompterBtn" class="hud-btn" title="Voltar ao editor (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Sair</span>
+        </button>
+
+        <div class="mode-switch" role="group" aria-label="Modo de operação">
+          <button id="modePrompterBtn" class="mode-tab active">Prompter</button>
+          <button id="modeCameraBtn" class="mode-tab">Câmera</button>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="recBadge" class="rec-badge hidden">
+          <span class="rec-dot"></span>
+          <span>REC</span>
+          <span id="recTimer">00:00</span>
+        </div>
+        <div id="remainingBadge" class="remaining-badge" title="Tempo restante estimado">
+          <span id="remainingTime">00:00</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="quickMirrorHBtn" class="hud-icon-btn" title="Espelhar horizontal (vidro teleprompter) [M]" aria-label="Espelhar horizontal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="2 2"/><polygon points="9 7 4 12 9 17 9 7"/><polygon points="15 7 20 12 15 17 15 7" fill="currentColor" fill-opacity="0.25"/></svg>
+        </button>
+        <button id="quickVoiceBtn" class="hud-icon-btn" title="Rolagem ativada por voz (microfone)" aria-label="Ativar rolagem por voz">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </button>
+        <button id="fullscreenBtn" class="hud-icon-btn" title="Tela cheia [F]" aria-label="Tela cheia">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+        <button id="toggleSettingsBtn" class="hud-btn accent" title="Ajustes de fonte, cores e guia">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Ajustes</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- HUD INFERIOR (CONTROLES TÁTEIS) -->
+    <footer id="prompterBottomHud" class="prompter-bottom-hud">
+      <div class="bottom-controls-row">
+        <!-- Esquerda: Reset + Câmera -->
+        <div class="control-cluster">
+          <button id="restartBtn" class="hud-icon-btn" title="Voltar ao início [R]" aria-label="Reiniciar roteiro">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          </button>
+
+          <button id="flipCameraBtn" class="hud-icon-btn camera-only hidden" title="Alternar câmera frontal/traseira" aria-label="Alternar câmera">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0-4.4-3.6-8-8-8-2.8 0-5.2 1.4-6.7 3.6"/><polyline points="4 2 4 6 8 6"/><path d="M4 14c0 4.4 3.6 8 8 8 2.8 0 5.2-1.4 6.7-3.6"/><polyline points="20 22 20 18 16 18"/></svg>
+          </button>
+
+          <button id="cycleRatioBtn" class="hud-btn compact camera-only hidden" title="Alternar guia de formato">
+            <span id="ratioBtnLabel">Livre</span>
+          </button>
+        </div>
+
+        <!-- Centro: Play/Pause + REC -->
+        <div class="control-cluster primary-cluster">
+          <button id="playPauseBtn" class="play-fab" title="Iniciar / Pausar rolagem [Espaço]" aria-label="Iniciar ou pausar rolagem">
+            <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+            <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          </button>
+
+          <button id="recordBtn" class="rec-fab camera-only hidden" title="Gravar vídeo + rolar roteiro" aria-label="Gravar vídeo">
+            <span class="rec-inner"></span>
+          </button>
+        </div>
+
+        <!-- Direita: Velocidade + Fonte -->
+        <div class="control-cluster speed-cluster">
+          <div class="speed-control">
+            <button id="speedDownBtn" class="mini-step-btn" title="Diminuir velocidade [↓]" aria-label="Diminuir velocidade">−</button>
+            <div class="slider-stack">
+              <div class="slider-meta">
+                <span>Velocidade</span>
+                <strong id="speedValueLabel">3.0</strong>
+              </div>
+              <input id="speedSlider" type="range" min="0.5" max="10" step="0.1" value="3.0" aria-label="Velocidade de rolagem" />
+            </div>
+            <button id="speedUpBtn" class="mini-step-btn" title="Aumentar velocidade [↑]" aria-label="Aumentar velocidade">+</button>
+          </div>
+
+          <div class="font-quick-group hide-sm">
+            <button id="fontDownBtn" class="mini-step-btn" title="Diminuir fonte [-]" aria-label="Diminuir fonte">A−</button>
+            <button id="fontUpBtn" class="mini-step-btn" title="Aumentar fonte [+]" aria-label="Aumentar fonte">A+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de status de voz (aparece quando controle por voz está ligado) -->
+      <div id="voiceMeterBar" class="voice-meter-bar hidden">
+        <span class="voice-status-dot" id="voiceStatusDot"></span>
+        <span id="voiceStatusText">Aguardando sua voz para rolar...</span>
+        <div class="voice-level-track">
+          <div id="voiceLevelFill" class="voice-level-fill"></div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- GAVETA DE AJUSTES AO VIVO -->
+    <aside id="settingsDrawer" class="settings-drawer hidden" aria-label="Ajustes do teleprompter">
+      <div class="drawer-header">
+        <h2>Ajustes do Estúdio</h2>
+        <button id="closeSettingsBtn" class="icon-btn" aria-label="Fechar ajustes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Tipografia -->
+        <section class="setting-group">
+          <h3>Tipografia & Leitura</h3>
+
+          <label class="setting-row">
+            <div class="setting-label">
+              <span>Tamanho da fonte</span>
+              <strong id="fontSizeVal">56px</strong>
+            </div>
+            <input id="fontSizeSlider" type="range" min="24" max="116" step="2" value="56" />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-label">
+              <span>Altura da linha</span>
+              <strong id="lineHeightVal">1.45</strong>
+            </div>
+            <input id="lineHeightSlider" type="range" min="1.1" max="2.2" step="0.05" value="1.45" />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-label">
+              <span>Margens laterais</span>
+              <strong id="marginVal">10%</strong>
+            </div>
+            <input id="marginSlider" type="range" min="0" max="32" step="2" value="10" />
+          </label>
+
+          <div class="setting-row-inline">
+            <span>Fonte</span>
+            <select id="fontFamilySelect" class="drawer-select">
+              <option value="sans">Sans-serif (Limpa)</option>
+              <option value="mono">Monoespaçada</option>
+              <option value="serif">Serifada Editorial</option>
+            </select>
+          </div>
+
+          <div class="setting-row-inline">
+            <span>Alinhamento</span>
+            <div class="segmented">
+              <button class="seg-btn active" data-align="left">Esquerda</button>
+              <button class="seg-btn" data-align="center">Centro</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Cores e Contraste -->
+        <section class="setting-group">
+          <h3>Cores & Fundo</h3>
+          <div class="theme-presets">
+            <button class="theme-swatch active" data-bg="#000000" data-fg="#ffffff" title="Preto OLED + Branco">
+              <span style="background:#000;color:#fff">Aa</span>
+            </button>
+            <button class="theme-swatch" data-bg="#000000" data-fg="#fde047" title="Preto + Amarelo Estúdio">
+              <span style="background:#000;color:#fde047">Aa</span>
+            </button>
+            <button class="theme-swatch" data-bg="#07120c" data-fg="#4ade80" title="Escuro + Verde Monitor">
+              <span style="background:#07120c;color:#4ade80">Aa</span>
+            </button>
+            <button class="theme-swatch" data-bg="#ffffff" data-fg="#0f172a" title="Claro Alto Contraste">
+              <span style="background:#fff;color:#0f172a">Aa</span>
+            </button>
+          </div>
+
+          <div class="color-pickers-row">
+            <label class="color-chip">
+              <span>Texto</span>
+              <input id="fgColorPicker" type="color" value="#ffffff" />
+            </label>
+            <label class="color-chip">
+              <span>Fundo</span>
+              <input id="bgColorPicker" type="color" value="#000000" />
+            </label>
+          </div>
+
+          <label class="setting-row">
+            <div class="setting-label">
+              <span>Opacidade no modo Câmera</span>
+              <strong id="overlayOpacityVal">68%</strong>
+            </div>
+            <input id="overlayOpacitySlider" type="range" min="15" max="95" step="5" value="68" />
+          </label>
+        </section>
+
+        <!-- Espelho e Hardware -->
+        <section class="setting-group">
+          <h3>Espelhamento (Rig / Vidro)</h3>
+          <div class="toggle-grid">
+            <label class="switch-row">
+              <span>Espelhar Horizontal (H)</span>
+              <input id="mirrorHToggle" type="checkbox" />
+            </label>
+            <label class="switch-row">
+              <span>Espelhar Vertical (V)</span>
+              <input id="mirrorVToggle" type="checkbox" />
+            </label>
+            <label class="switch-row">
+              <span>Espelhar Preview da Câmera</span>
+              <input id="mirrorCamToggle" type="checkbox" checked />
+            </label>
+          </div>
+        </section>
+
+        <!-- Guia de Olhos & Contagem -->
+        <section class="setting-group">
+          <h3>Guia de Leitura & Início</h3>
+          <label class="switch-row">
+            <span>Mostrar linha guia dos olhos</span>
+            <input id="eyeGuideToggle" type="checkbox" checked />
+          </label>
+          <label class="switch-row">
+            <span>Máscara de foco (destaca linha atual)</span>
+            <input id="focusMaskToggle" type="checkbox" />
+          </label>
+          <label class="setting-row">
+            <div class="setting-label">
+              <span>Altura da linha guia</span>
+              <strong id="eyePosVal">30%</strong>
+            </div>
+            <input id="eyePosSlider" type="range" min="15" max="60" step="2" value="30" />
+          </label>
+
+          <div class="setting-row-inline">
+            <span>Contagem regressiva</span>
+            <div class="segmented" id="countdownSeg">
+              <button class="seg-btn" data-cd="0">0s</button>
+              <button class="seg-btn active" data-cd="3">3s</button>
+              <button class="seg-btn" data-cd="5">5s</button>
+              <button class="seg-btn" data-cd="10">10s</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Controle por Voz -->
+        <section class="setting-group">
+          <h3>Rolagem por Voz (Microfone)</h3>
+          <label class="switch-row">
+            <span>Rolar somente quando eu falar</span>
+            <input id="voiceScrollToggle" type="checkbox" />
+          </label>
+          <label class="setting-row">
+            <div class="setting-label">
+              <span>Sensibilidade do microfone</span>
+              <strong id="voiceThresholdVal">Média</strong>
+            </div>
+            <input id="voiceThresholdSlider" type="range" min="8" max="45" step="1" value="18" />
+          </label>
+          <p class="setting-hint">Ideal para pausar naturalmente enquanto respira ou improvisa, sem tocar na tela.</p>
+        </section>
+
+        <section class="setting-group">
+          <button id="resetSettingsBtn" class="btn btn-ghost btn-full">Restaurar ajustes padrão</button>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- =========================================================
+       MODAL: GERADOR DE ESTRUTURA DE ROTEIRO
+  ========================================================== -->
+  <div id="generatorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="genTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="genTitle">Criar Roteiro com Modelo Profissional</h2>
+        <button class="icon-btn modal-close" data-close="generatorModal" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="field-group">
+          <span>Tema ou assunto do vídeo</span>
+          <input id="genTopicInput" type="text" placeholder="Ex: 3 dicas para gravar vídeos com mais naturalidade" />
+        </label>
+
+        <div class="field-grid-2">
+          <label class="field-group">
+            <span>Formato</span>
+            <select id="genFormatSelect">
+              <option value="reels">Reels / TikTok / Shorts (45–60s)</option>
+              <option value="youtube">Vídeo YouTube (3–5 min)</option>
+              <option value="aula">Aula / Tutorial Passo a Passo</option>
+              <option value="pitch">Pitch Comercial / Vendas</option>
+            </select>
+          </label>
+          <label class="field-group">
+            <span>Tom de voz</span>
+            <select id="genToneSelect">
+              <option value="conversacional">Natural e conversacional</option>
+              <option value="didatico">Didático e objetivo</option>
+              <option value="energetico">Dinâmico e persuasivo</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field-group">
+          <span>Chamada para ação (CTA) opcional</span>
+          <input id="genCtaInput" type="text" placeholder="Ex: Salve este vídeo e me siga para mais conteúdos" />
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="generatorModal">Cancelar</button>
+        <button id="confirmGenerateBtn" class="btn btn-primary">Gerar Roteiro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: PRÉ-VISUALIZAÇÃO DO VÍDEO GRAVADO
+  ========================================================== -->
+  <div id="recordingModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="recModalTitle">Gravação Concluída</h2>
+        <button class="icon-btn modal-close" data-close="recordingModal" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <video id="recordedPreviewVideo" class="recorded-preview" controls playsinline></video>
+        <p id="recordedFileMeta" class="setting-hint"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="discardRecordingBtn" class="btn btn-ghost">Gravar outro take</button>
+        <a id="downloadRecordingLink" class="btn btn-primary" download="veloprompter-video.webm">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span>Baixar Vídeo</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: AJUDA, ATALHOS E INSTALAÇÃO NO TABLET
+  ========================================================== -->
+  <div id="helpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="helpModalTitle">Atalhos & Dicas para Tablet</h2>
+        <button class="icon-btn modal-close" data-close="helpModal" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body help-body">
+        <div class="help-section">
+          <h3>Gestos na Tela do Prompter</h3>
+          <ul>
+            <li><strong>Toque no texto:</strong> Inicia ou pausa a rolagem instantaneamente.</li>
+            <li><strong>Arraste com o dedo:</strong> Volta ou adianta o roteiro manualmente a qualquer momento.</li>
+            <li><strong>Modo Câmera:</strong> Arraste a barra superior do texto para colar o roteiro bem próximo da lente do tablet e manter contato visual natural.</li>
+          </ul>
+        </div>
+        <div class="help-section">
+          <h3>Teclado / Controle Bluetooth / Pedal</h3>
+          <div class="shortcut-grid">
+            <div><kbd>Espaço</kbd> Play / Pausar</div>
+            <div><kbd>↑</kbd> / <kbd>↓</kbd> Velocidade</div>
+            <div><kbd>←</kbd> / <kbd>→</kbd> Voltar / Avançar</div>
+            <div><kbd>+</kbd> / <kbd>−</kbd> Tamanho da fonte</div>
+            <div><kbd>M</kbd> Espelhar Horizontal</div>
+            <div><kbd>R</kbd> Voltar ao topo</div>
+            <div><kbd>F</kbd> Tela cheia</div>
+            <div><kbd>Esc</kbd> Voltar ao editor</div>
+          </div>
+        </div>
+        <div class="help-section">
+          <h3>Instalar no Tablet (Modo App Offline)</h3>
+          <p><strong>Android (Chrome):</strong> Toque no menu ⋮ → <em>Instalar aplicativo</em> ou <em>Adicionar à tela inicial</em>.</p>
+          <p><strong>iPad (Safari):</strong> Toque em <em>Compartilhar</em> → <em>Adicionar à Tela de Início</em>.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="helpModal">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notificações -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
