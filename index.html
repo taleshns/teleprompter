@@ -123,6 +123,7 @@
 
         <div class="cue-toolbar" aria-label="Marcações rápidas de cena">
           <span class="cue-toolbar-label">Inserir marcação:</span>
+          <button id="insertSlideCueBtn" class="cue-pill slide-pill" title="Insere a próxima numeração de slide automaticamente">+ Slide</button>
           <button class="cue-pill" data-cue="[PAUSA]">[PAUSA]</button>
           <button class="cue-pill" data-cue="[OLHE PARA A LENTE]">[OLHE PARA A LENTE]</button>
           <button class="cue-pill" data-cue="[SORRIA]">[SORRIA]</button>
@@ -155,6 +156,11 @@
             <div class="stat-item hide-xs">
               <strong id="statChars">0</strong>
               <span>caracteres</span>
+            </div>
+            <div class="stat-divider" id="statSlidesDivider"></div>
+            <div class="stat-item" id="statSlidesWrap">
+              <strong id="statSlides">0</strong>
+              <span>slides</span>
             </div>
           </div>
 
@@ -301,8 +307,20 @@
           </button>
         </div>
 
-        <!-- Centro: Play/Pause + REC -->
+        <!-- Centro: Navegação de Slides + Play/Pause + REC -->
         <div class="control-cluster primary-cluster">
+          <div id="slideNavControl" class="slide-nav-control hidden" role="group" aria-label="Controle de slides">
+            <button id="prevSlideBtn" class="mini-step-btn slide-step-btn" title="Slide anterior [← ou PgUp]" aria-label="Slide anterior">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button id="slidePickerBtn" class="slide-indicator-btn" title="Ver lista de slides e pular direto">
+              <span id="slideIndicatorLabel">Slide 1/1</span>
+            </button>
+            <button id="nextSlideBtn" class="mini-step-btn slide-step-btn" title="Próximo slide [→ ou PgDn]" aria-label="Próximo slide">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+
           <button id="playPauseBtn" class="play-fab" title="Iniciar / Pausar rolagem [Espaço]" aria-label="Iniciar ou pausar rolagem">
             <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
             <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
@@ -332,6 +350,15 @@
             <button id="fontUpBtn" class="mini-step-btn" title="Aumentar fonte [+]" aria-label="Aumentar fonte">A+</button>
           </div>
         </div>
+      </div>
+
+      <!-- Popover de lista rápida de slides -->
+      <div id="slideListPopover" class="slide-popover hidden" role="dialog" aria-label="Ir para o slide">
+        <div class="slide-popover-header">
+          <span>Ir para o Slide</span>
+          <button id="closeSlidePopoverBtn" class="mini-pill-btn" aria-label="Fechar lista de slides">Fechar</button>
+        </div>
+        <div id="slideListItems" class="slide-popover-list"></div>
       </div>
 
       <!-- Barra de status de voz (aparece quando controle por voz está ligado) -->
@@ -607,17 +634,18 @@
           </ul>
         </div>
         <div class="help-section">
-          <h3>Teclado / Controle Bluetooth / Pedal</h3>
+          <h3>Teclado / Passador de Slides Bluetooth / Pedal</h3>
           <div class="shortcut-grid">
-            <div><kbd>Espaço</kbd> Play / Pausar</div>
+            <div><kbd>→</kbd> / <kbd>PgDn</kbd> Próximo slide</div>
+            <div><kbd>←</kbd> / <kbd>PgUp</kbd> Slide anterior</div>
+            <div><kbd>Espaço</kbd> / <kbd>B</kbd> Play / Pausar</div>
             <div><kbd>↑</kbd> / <kbd>↓</kbd> Velocidade</div>
-            <div><kbd>←</kbd> / <kbd>→</kbd> Voltar / Avançar</div>
             <div><kbd>+</kbd> / <kbd>−</kbd> Tamanho da fonte</div>
             <div><kbd>M</kbd> Espelhar Horizontal</div>
             <div><kbd>R</kbd> Voltar ao topo</div>
             <div><kbd>F</kbd> Tela cheia</div>
-            <div><kbd>Esc</kbd> Voltar ao editor</div>
           </div>
+          <p style="margin-top:8px;">Use <strong>+ Slide</strong> no editor (ou escreva <code>[SLIDE 1]</code>, <code>[SLIDE 2: Título]</code>) para criar pontos de avanço/recuo rápido.</p>
         </div>
         <div class="help-section">
           <h3>Instalar no Tablet (Modo App Offline)</h3>

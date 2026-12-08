@@ -1,4 +1,4 @@
-const CACHE_NAME = 'talesprompter-v3';
+const CACHE_NAME = 'talesprompter-v4';
 const ASSETS = [
   './',
   './index.html',

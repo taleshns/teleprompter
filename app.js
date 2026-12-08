@@ -100,6 +100,8 @@ Gostou dessas dicas? Salve este vídeo para consultar na sua próxima gravação
     lastFrameTime: 0,
     scrollPos: 0,
     elapsedSeconds: 0,
+    slides: [],
+    currentSlideIndex: 0,
     userDraggingScroll: false,
     hudDimTimer: null,
 
@@ -159,6 +161,10 @@ Gostou dessas dicas? Salve este vídeo para consultar na sua próxima gravação
     statWords: $('statWords'),
     statDuration: $('statDuration'),
     statChars: $('statChars'),
+    statSlides: $('statSlides'),
+    statSlidesWrap: $('statSlidesWrap'),
+    statSlidesDivider: $('statSlidesDivider'),
+    insertSlideCueBtn: $('insertSlideCueBtn'),
     launchPrompterBtn: $('launchPrompterBtn'),
     launchCameraBtn: $('launchCameraBtn'),
 
@@ -198,6 +204,14 @@ Gostou dessas dicas? Salve este vídeo para consultar na sua próxima gravação
     fullscreenBtn: $('fullscreenBtn'),
     toggleSettingsBtn: $('toggleSettingsBtn'),
     restartBtn: $('restartBtn'),
+    slideNavControl: $('slideNavControl'),
+    prevSlideBtn: $('prevSlideBtn'),
+    slidePickerBtn: $('slidePickerBtn'),
+    slideIndicatorLabel: $('slideIndicatorLabel'),
+    nextSlideBtn: $('nextSlideBtn'),
+    slideListPopover: $('slideListPopover'),
+    closeSlidePopoverBtn: $('closeSlidePopoverBtn'),
+    slideListItems: $('slideListItems'),
     flipCameraBtn: $('flipCameraBtn'),
     cycleRatioBtn: $('cycleRatioBtn'),
     ratioBtnLabel: $('ratioBtnLabel'),
@@ -413,12 +427,41 @@ Gostou dessas dicas? Salve este vídeo para consultar na sua próxima gravação
     renderScriptList();
   }
 
+  function isSlideMarkerLine(line) {
+    const trimmed = (line || '').trim();
+    if (!trimmed) return null;
+    // Reconhece [SLIDE 1], [SLIDE 2: Título], [CAPÍTULO 1], [PARTE 1], [S1] ou ## Título
+    const bracketMatch = trimmed.match(/^\[((?:slide|cap[ií]tulo|parte|se[çc][ãa]o|bloco|cena|s)\s*\d*[^\]]*)\]$/i);
+    if (bracketMatch) return bracketMatch[1].trim();
+    const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
+    if (headingMatch) return headingMatch[1].trim();
+    return null;
+  }
+
+  function countSlideMarkers(text) {
+    return (text || '').split(/\r?\n/).filter(l => isSlideMarkerLine(l) !== null).length;
+  }
+
+  function getNextSlideNumber(text) {
+    const matches = (text || '').matchAll(/\[(?:slide|s)\s*(\d+)/gi);
+    let maxNum = 0;
+    for (const m of matches) {
+      const n = parseInt(m[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+    return maxNum > 0 ? maxNum + 1 : countSlideMarkers(text) + 1;
+  }
+
   function updateEditorStats() {
     const text = dom.scriptContentInput.value;
     const words = countWords(text);
+    const slidesCount = countSlideMarkers(text);
     dom.statWords.textContent = words;
     dom.statChars.textContent = text.length;
     dom.statDuration.textContent = formatTime(estimateReadingSeconds(words));
+    dom.statSlides.textContent = slidesCount;
+    dom.statSlidesWrap.classList.toggle('hidden', slidesCount === 0);
+    dom.statSlidesDivider.classList.toggle('hidden', slidesCount === 0);
   }
 
   function scheduleScriptSave() {
@@ -619,20 +662,127 @@ ${cleanCta}`
   function renderPrompterText() {
     const script = getActiveScript();
     const raw = (script && script.content ? script.content : '').trim();
+    state.slides = [];
+    state.currentSlideIndex = 0;
+
     if (!raw) {
       dom.prompterContent.innerHTML = '<p class="prompter-paragraph" style="opacity:0.5">Seu roteiro está vazio. Volte ao editor para escrever ou colar o texto.</p>';
+      renderSlideNavUI();
       return;
     }
 
-    const paragraphs = raw.split(/\n{2,}/);
-    const html = paragraphs.map(p => {
-      const safe = escapeHtml(p.trim())
-        .replace(/\n/g, '<br>')
-        .replace(/\[([^\]]+)\]/g, '<span class="cue-tag">[$1]</span>');
-      return `<p class="prompter-paragraph">${safe}</p>`;
-    }).join('');
+    const lines = raw.split(/\r?\n/);
+    const chunks = [];
+    let currentParagraph = [];
+    let slideCounter = 0;
 
-    dom.prompterContent.innerHTML = html;
+    const flushParagraph = () => {
+      if (currentParagraph.length === 0) return;
+      const joined = currentParagraph.join('\n').trim();
+      if (joined) {
+        const safe = escapeHtml(joined)
+          .replace(/\n/g, '<br>')
+          .replace(/\[([^\]]+)\]/g, '<span class="cue-tag">[$1]</span>');
+        chunks.push(`<p class="prompter-paragraph">${safe}</p>`);
+      }
+      currentParagraph = [];
+    };
+
+    lines.forEach(line => {
+      const slideLabel = isSlideMarkerLine(line);
+      if (slideLabel !== null) {
+        flushParagraph();
+        chunks.push(`<div class="slide-marker" data-slide-index="${slideCounter}">${escapeHtml(slideLabel)}</div>`);
+        slideCounter += 1;
+      } else if (line.trim() === '') {
+        flushParagraph();
+      } else {
+        currentParagraph.push(line);
+      }
+    });
+    flushParagraph();
+
+    dom.prompterContent.innerHTML = chunks.join('');
+
+    const markerEls = dom.prompterContent.querySelectorAll('.slide-marker');
+    state.slides = Array.from(markerEls).map((el, idx) => ({
+      index: idx,
+      label: el.textContent.trim(),
+      el
+    }));
+
+    renderSlideNavUI();
+  }
+
+  function renderSlideNavUI() {
+    const total = state.slides.length;
+    dom.slideNavControl.classList.toggle('hidden', total === 0);
+    dom.slideListPopover.classList.add('hidden');
+
+    if (total === 0) return;
+
+    dom.slideListItems.innerHTML = '';
+    state.slides.forEach((slide, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'slide-popover-item' + (idx === state.currentSlideIndex ? ' active' : '');
+      btn.innerHTML = `<span>${escapeHtml(slide.label)}</span><span style="opacity:0.6;font-size:0.78rem;">#${idx + 1}</span>`;
+      btn.addEventListener('click', () => {
+        jumpToSlide(idx);
+        dom.slideListPopover.classList.add('hidden');
+      });
+      dom.slideListItems.appendChild(btn);
+    });
+
+    updateActiveSlideIndicator();
+  }
+
+  function updateActiveSlideIndicator() {
+    const total = state.slides.length;
+    if (total === 0) return;
+
+    const vp = dom.prompterViewport;
+    const eyeOffset = vp.clientHeight * (state.settings.eyePos / 100);
+    const referenceY = vp.scrollTop + eyeOffset + 24;
+
+    let activeIdx = 0;
+    for (let i = 0; i < total; i++) {
+      if (state.slides[i].el.offsetTop <= referenceY) {
+        activeIdx = i;
+      } else {
+        break;
+      }
+    }
+
+    state.currentSlideIndex = activeIdx;
+    dom.slideIndicatorLabel.textContent = `Slide ${activeIdx + 1}/${total}`;
+
+    state.slides.forEach((s, idx) => {
+      s.el.classList.toggle('active-slide', idx === activeIdx);
+    });
+
+    const items = dom.slideListItems.querySelectorAll('.slide-popover-item');
+    items.forEach((item, idx) => {
+      item.classList.toggle('active', idx === activeIdx);
+    });
+  }
+
+  function jumpToSlide(targetIdx) {
+    const total = state.slides.length;
+    if (total === 0) return;
+
+    const clamped = Math.max(0, Math.min(total - 1, targetIdx));
+    const slide = state.slides[clamped];
+    const vp = dom.prompterViewport;
+    const eyeOffset = vp.clientHeight * (state.settings.eyePos / 100);
+    const maxScroll = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    const targetTop = Math.max(0, Math.min(maxScroll, slide.el.offsetTop - eyeOffset + 12));
+
+    state.scrollPos = targetTop;
+    vp.scrollTop = targetTop;
+    state.currentSlideIndex = clamped;
+    updateProgressAndRemaining();
+    showToast(`${slide.label} (${clamped + 1}/${total})`);
   }
 
   function applySettingsToUI() {
@@ -809,6 +959,7 @@ ${cleanCta}`
     const remainingPx = Math.max(0, maxScroll - current);
     const remainingSecs = remainingPx / getPixelsPerSecond();
     dom.remainingTime.textContent = formatTime(remainingSecs);
+    updateActiveSlideIndicator();
   }
 
   function scrollLoop(timestamp) {
@@ -1426,8 +1577,19 @@ ${cleanCta}`
     dom.scriptFolderSelect.addEventListener('change', scheduleScriptSave);
     dom.scriptContentInput.addEventListener('input', scheduleScriptSave);
 
-    document.querySelectorAll('.cue-pill').forEach(pill => {
+    document.querySelectorAll('.cue-pill[data-cue]').forEach(pill => {
       pill.addEventListener('click', () => insertCueAtCursor(pill.dataset.cue));
+    });
+
+    dom.insertSlideCueBtn.addEventListener('click', () => {
+      const nextNum = getNextSlideNumber(dom.scriptContentInput.value);
+      const el = dom.scriptContentInput;
+      const start = el.selectionStart ?? el.value.length;
+      const before = el.value.slice(0, start);
+      const needsLeadingNewline = before.length > 0 && !before.endsWith('\n\n');
+      const prefix = before.length === 0 ? '' : (before.endsWith('\n') ? '\n' : '\n\n');
+      insertCueAtCursor(`${needsLeadingNewline ? prefix : ''}[SLIDE ${nextNum}]\n`);
+      showToast(`[SLIDE ${nextNum}] inserido`);
     });
 
     // Abrir Prompter / Câmera
@@ -1450,6 +1612,15 @@ ${cleanCta}`
       state.elapsedSeconds = 0;
       dom.elapsedTime.textContent = '00:00';
       showToast('Cronômetro zerado');
+    });
+    dom.prevSlideBtn.addEventListener('click', () => jumpToSlide(state.currentSlideIndex - 1));
+    dom.nextSlideBtn.addEventListener('click', () => jumpToSlide(state.currentSlideIndex + 1));
+    dom.slidePickerBtn.addEventListener('click', () => {
+      dom.slideListPopover.classList.toggle('hidden');
+      clearHudDim();
+    });
+    dom.closeSlidePopoverBtn.addEventListener('click', () => {
+      dom.slideListPopover.classList.add('hidden');
     });
     dom.fullscreenBtn.addEventListener('click', toggleFullscreen);
     dom.retryCameraBtn.addEventListener('click', startCamera);
@@ -1707,6 +1878,8 @@ ${cleanCta}`
 
       switch (e.code) {
         case 'Space':
+        case 'KeyB':
+        case 'Period':
           e.preventDefault();
           togglePlayPause();
           break;
@@ -1719,14 +1892,32 @@ ${cleanCta}`
           setSpeed(state.settings.speed - 0.3);
           break;
         case 'ArrowRight':
+        case 'PageDown':
           e.preventDefault();
-          dom.prompterViewport.scrollTop += 160;
-          state.scrollPos = dom.prompterViewport.scrollTop;
+          if (state.slides.length > 0) {
+            jumpToSlide(state.currentSlideIndex + 1);
+          } else {
+            dom.prompterViewport.scrollTop += 160;
+            state.scrollPos = dom.prompterViewport.scrollTop;
+          }
           break;
         case 'ArrowLeft':
+        case 'PageUp':
           e.preventDefault();
-          dom.prompterViewport.scrollTop = Math.max(0, dom.prompterViewport.scrollTop - 160);
-          state.scrollPos = dom.prompterViewport.scrollTop;
+          if (state.slides.length > 0) {
+            jumpToSlide(state.currentSlideIndex - 1);
+          } else {
+            dom.prompterViewport.scrollTop = Math.max(0, dom.prompterViewport.scrollTop - 160);
+            state.scrollPos = dom.prompterViewport.scrollTop;
+          }
+          break;
+        case 'Home':
+          e.preventDefault();
+          if (state.slides.length > 0) {
+            jumpToSlide(0);
+          } else {
+            resetScrollPosition();
+          }
           break;
         case 'Equal':
         case 'NumpadAdd':
